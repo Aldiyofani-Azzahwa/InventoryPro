@@ -1,6 +1,8 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
+import '../models/user_role.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,12 +17,33 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   final AuthController _authController = Get.find<AuthController>();
   bool _obscurePassword = true;
+  UserRole _selectedRole = UserRole.admin;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _fillDemoAccount(UserRole role) {
+    setState(() {
+      _selectedRole = role;
+      if (role == UserRole.admin) {
+        _emailController.text = 'admin@sembako.id';
+        _passwordController.text = 'admin123';
+      } else {
+        _emailController.text = 'karyawan@sembako.id';
+        _passwordController.text = 'karyawan123';
+      }
+    });
+  }
+
+  void _fillReqResAccount() {
+    setState(() {
+      _emailController.text = 'eve.holt@reqres.in';
+      _passwordController.text = 'cityslicka';
+    });
   }
 
   @override
@@ -30,6 +53,7 @@ class _LoginPageState extends State<LoginPage> {
     const inputFill = Color(0xFF1E293B);
     const accentCyan = Color(0xFF06B6D4);
     const accentBlue = Color(0xFF2563EB);
+    const accentAmber = Color(0xFFF59E0B);
 
     return Scaffold(
       backgroundColor: bgDark,
@@ -38,22 +62,18 @@ class _LoginPageState extends State<LoginPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0F172A),
-              bgDark,
-            ],
+            colors: [Color(0xFF0F172A), bgDark],
           ),
         ),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: const BoxConstraints(maxWidth: 440),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Badge Logo Aplikasi Bergaya App Icon Mobile
                     Container(
                       width: 84,
                       height: 84,
@@ -93,7 +113,7 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                               child: const Icon(
-                                Icons.qr_code_scanner_rounded,
+                                Icons.camera_alt_rounded,
                                 size: 13,
                                 color: accentCyan,
                               ),
@@ -102,7 +122,7 @@ class _LoginPageState extends State<LoginPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     const Text(
                       'InventoryPro',
                       style: TextStyle(
@@ -114,15 +134,13 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Manajemen Stok & Inventaris Cerdas',
+                      'Manajemen Stok Gudang Sembako',
                       style: TextStyle(
                         color: Color(0xFF94A3B8),
-                        fontSize: 13,
+                        fontSize: 13.5,
                       ),
                     ),
-                    const SizedBox(height: 24),
-
-                    // Kartu Form Login
+                    const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -145,7 +163,7 @@ class _LoginPageState extends State<LoginPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const Text(
-                              'Masuk ke Akun',
+                              'Masuk ke Sistem Gudang',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 18,
@@ -154,13 +172,70 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Gunakan email terdaftar untuk mengelola stok.',
+                              'Pilih akun cepat atau masuk dengan akun terdaftar.',
                               style: TextStyle(
                                 color: Color(0xFF94A3B8),
                                 fontSize: 12.5,
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _RoleQuickCard(
+                                    label: 'Admin',
+                                    subtitle: 'Akses Penuh',
+                                    icon: Icons.admin_panel_settings_outlined,
+                                    selected: _selectedRole == UserRole.admin,
+                                    accentColor: accentCyan,
+                                    onTap: () =>
+                                        _fillDemoAccount(UserRole.admin),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _RoleQuickCard(
+                                    label: 'Karyawan',
+                                    subtitle: 'Petugas Gudang',
+                                    icon: Icons.badge_outlined,
+                                    selected:
+                                        _selectedRole == UserRole.karyawan,
+                                    accentColor: accentAmber,
+                                    onTap: () =>
+                                        _fillDemoAccount(UserRole.karyawan),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _fillReqResAccount,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                icon: const Icon(
+                                  Icons.cloud_outlined,
+                                  size: 14,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                                label: const Text(
+                                  'Isi Akun API ReqRes',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
@@ -170,7 +245,7 @@ class _LoginPageState extends State<LoginPage> {
                                 labelStyle: const TextStyle(
                                   color: Color(0xFF94A3B8),
                                 ),
-                                hintText: 'eve.holt@reqres.in',
+                                hintText: 'admin@sembako.id',
                                 hintStyle: const TextStyle(
                                   color: Color(0xFF64748B),
                                 ),
@@ -249,7 +324,7 @@ class _LoginPageState extends State<LoginPage> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 20),
                             Obx(() {
                               final loading = _authController.isLoading.value;
                               return SizedBox(
@@ -258,14 +333,15 @@ class _LoginPageState extends State<LoginPage> {
                                   onPressed: loading
                                       ? null
                                       : () {
-                                    if (_formKey.currentState!
-                                        .validate()) {
-                                      _authController.login(
-                                        _emailController.text,
-                                        _passwordController.text,
-                                      );
-                                    }
-                                  },
+                                          if (_formKey.currentState!
+                                              .validate()) {
+                                            _authController.login(
+                                              _emailController.text,
+                                              _passwordController.text,
+                                              selectedRole: _selectedRole,
+                                            );
+                                          }
+                                        },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: accentBlue,
                                     foregroundColor: Colors.white,
@@ -276,20 +352,20 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   child: loading
                                       ? const SizedBox(
-                                    height: 22,
-                                    width: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.2,
-                                      color: Colors.white,
-                                    ),
-                                  )
+                                          height: 22,
+                                          width: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: Colors.white,
+                                          ),
+                                        )
                                       : const Text(
-                                    'Masuk',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                          'Masuk',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                 ),
                               );
                             }),
@@ -297,16 +373,16 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     TextButton(
                       onPressed: () => Get.toNamed('/register'),
                       child: const Text.rich(
                         TextSpan(
-                          text: 'Belum punya akun? ',
+                          text: 'Belum punya akun petugas/admin? ',
                           style: TextStyle(color: Color(0xFF94A3B8)),
                           children: [
                             TextSpan(
-                              text: 'Daftar (Register)',
+                              text: 'Daftar Akun',
                               style: TextStyle(
                                 color: accentCyan,
                                 fontWeight: FontWeight.w700,
@@ -320,6 +396,84 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleQuickCard extends StatelessWidget {
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  const _RoleQuickCard({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? accentColor.withValues(alpha: 0.16)
+                : const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? accentColor
+                  : Colors.white.withValues(alpha: 0.08),
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: selected ? accentColor : const Color(0xFF94A3B8),
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: selected ? Colors.white : const Color(0xFFCBD5E1),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
