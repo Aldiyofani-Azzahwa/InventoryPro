@@ -54,7 +54,10 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
     if (_isCapturing) return;
     setState(() => _isCapturing = true);
     try {
-      final result = await _cameraService.captureOrPickBase64(source);
+      final result = await _cameraService.captureOrPickBase64(
+        source,
+        context: context,
+      );
       if (!mounted) return;
       if (result != null) {
         setState(() => _currentBase64 = result);
