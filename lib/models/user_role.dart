@@ -1,6 +1,6 @@
 enum UserRole {
   admin,
-  karyawan;
+  petugas;
 
   String get key => name;
 
@@ -8,8 +8,8 @@ enum UserRole {
     switch (this) {
       case UserRole.admin:
         return 'Admin Gudang';
-      case UserRole.karyawan:
-        return 'Karyawan Gudang';
+      case UserRole.petugas:
+        return 'Petugas Gudang';
     }
   }
 
@@ -17,28 +17,30 @@ enum UserRole {
     switch (this) {
       case UserRole.admin:
         return 'Admin';
-      case UserRole.karyawan:
-        return 'Karyawan';
+      case UserRole.petugas:
+        return 'Petugas';
     }
   }
 
   String get description {
     switch (this) {
       case UserRole.admin:
-        return 'Kelola master sembako, stok masuk/keluar, kamera & laporan';
-      case UserRole.karyawan:
-        return 'Catat stok masuk/keluar, ambil foto kamera & pantau stok';
+        return 'Kelola master barang, kategori, supplier, pengguna, transaksi & laporan';
+      case UserRole.petugas:
+        return 'Catat transaksi barang masuk/keluar, ambil foto barang & pantau stok';
     }
   }
 
+  /// Mendukung pembacaan key 'petugas' maupun key lama 'karyawan' agar data lama tetap kompatibel.
   static UserRole fromKey(String? raw) {
-    if (raw == null) return UserRole.karyawan;
+    if (raw == null) return UserRole.petugas;
     switch (raw.trim().toLowerCase()) {
       case 'admin':
         return UserRole.admin;
+      case 'petugas':
       case 'karyawan':
       default:
-        return UserRole.karyawan;
+        return UserRole.petugas;
     }
   }
 }

@@ -1,6 +1,6 @@
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../app/themes/app_theme.dart';
 import '../controllers/inventory_controller.dart';
 import '../models/product_model.dart';
 import '../models/stock_transaction_model.dart';
@@ -105,15 +105,16 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
       quantity: qty,
       partnerOrTarget: _partnerController.text,
       notes: _notesController.text,
-      expiryDate:
-          _type == TransactionType.stockIn ? _expiryController.text : null,
+      expiryDate: _type == TransactionType.stockIn
+          ? _expiryController.text
+          : null,
       photoBase64: _photoBase64,
     );
 
     if (!result.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.danger,
           content: Text(result.message),
         ),
       );
@@ -126,17 +127,17 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
     if (result.triggeredLowStock && updated != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFD97706),
+          backgroundColor: AppColors.warning,
           duration: const Duration(seconds: 4),
           content: Text(
-            '${result.message}\nPERINGATAN STOK MENIPIS: Sisa ${updated.name} tinggal ${updated.stock} ${updated.unit} (Min: ${updated.minStock} ${updated.unit})!',
+            '${result.message}\nPERINGATAN STOK MENIPIS: Sisa ${updated.name} tinggal ${updated.stock} ${updated.unit} (Min: ${updated.minStock} ${updated.unit}).',
           ),
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: AppColors.success,
           content: Text(result.message),
         ),
       );
@@ -145,11 +146,8 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    const cardDark = Color(0xFF111827);
-    const inputFill = Color(0xFF1E293B);
     final isStockIn = _type == TransactionType.stockIn;
-    final accent =
-        isStockIn ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+    final accent = isStockIn ? AppColors.success : AppColors.warning;
     final product = _currentProduct;
     final parsedQty = int.tryParse(_qtyController.text.trim()) ?? 0;
     final projectedStock = product == null
@@ -157,8 +155,6 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
         : (isStockIn ? product.stock + parsedQty : product.stock - parsedQty);
 
     return Dialog(
-      backgroundColor: cardDark,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500),
@@ -181,17 +177,20 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Text(
-                        'Catat Mutasi Stok Sembako',
+                        'Catat Mutasi Stok',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
+                          color: AppColors.textPrimary,
+                          fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, color: Color(0xFF94A3B8)),
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -203,10 +202,10 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                         label: 'Stok Masuk (+)',
                         icon: Icons.add_circle_outline,
                         selected: isStockIn,
-                        color: const Color(0xFF10B981),
-                        onTap: () => setState(
-                          () => _type = TransactionType.stockIn,
-                        ),
+                        color: AppColors.success,
+                        softBg: AppColors.successSoft,
+                        onTap: () =>
+                            setState(() => _type = TransactionType.stockIn),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -215,30 +214,29 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                         label: 'Stok Keluar (-)',
                         icon: Icons.remove_circle_outline,
                         selected: !isStockIn,
-                        color: const Color(0xFFF59E0B),
-                        onTap: () => setState(
-                          () => _type = TransactionType.stockOut,
-                        ),
+                        color: AppColors.warning,
+                        softBg: AppColors.warningSoft,
+                        onTap: () =>
+                            setState(() => _type = TransactionType.stockOut),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 InputDecorator(
-                  decoration: _inputDeco(
-                    label: 'Pilih Barang Sembako',
-                    hint: '',
-                    icon: Icons.inventory_2_outlined,
-                    fill: inputFill,
-                    accent: accent,
+                  decoration: const InputDecoration(
+                    labelText: 'Pilih Barang',
+                    prefixIcon: Icon(Icons.inventory_2_outlined, size: 19),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _selectedProductId,
                       isDense: true,
                       isExpanded: true,
-                      dropdownColor: inputFill,
-                      style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.5,
+                      ),
                       items: _inventoryController.products
                           .map(
                             (p) => DropdownMenuItem(
@@ -263,12 +261,12 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: projectedStock < 0
-                            ? Colors.redAccent
-                            : const Color(0xFF334155),
+                            ? AppColors.danger
+                            : AppColors.border,
                       ),
                     ),
                     child: Row(
@@ -277,7 +275,7 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                         Text(
                           'Stok saat ini: ${product.stock} ${product.unit}',
                           style: const TextStyle(
-                            color: Color(0xFFCBD5E1),
+                            color: AppColors.textSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -285,10 +283,10 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                           'Stok akhir: $projectedStock ${product.unit}',
                           style: TextStyle(
                             color: projectedStock < 0
-                                ? const Color(0xFFF87171)
+                                ? AppColors.danger
                                 : (projectedStock <= product.minStock
-                                    ? const Color(0xFFFBBF24)
-                                    : const Color(0xFF34D399)),
+                                      ? AppColors.warning
+                                      : AppColors.success),
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
@@ -301,15 +299,14 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                 TextFormField(
                   controller: _qtyController,
                   keyboardType: TextInputType.number,
-                  style: const TextStyle(color: Colors.white),
                   onChanged: (_) => setState(() {}),
-                  decoration: _inputDeco(
-                    label:
-                        'Jumlah (${product?.unit ?? 'Satuan'})',
-                    hint: 'Masukkan angka > 0',
-                    icon: Icons.production_quantity_limits_rounded,
-                    fill: inputFill,
-                    accent: accent,
+                  decoration: InputDecoration(
+                    labelText: 'Jumlah (${product?.unit ?? 'Satuan'})',
+                    hintText: 'Masukkan angka > 0',
+                    prefixIcon: const Icon(
+                      Icons.production_quantity_limits_rounded,
+                      size: 19,
+                    ),
                   ),
                   validator: (v) {
                     final parsed = int.tryParse(v?.trim() ?? '');
@@ -327,19 +324,19 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _partnerController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _inputDeco(
-                    label: isStockIn
+                  decoration: InputDecoration(
+                    labelText: isStockIn
                         ? 'Supplier / Sumber Barang'
-                        : 'Tujuan Pengeluaran / Toko',
-                    hint: isStockIn
+                        : 'Tujuan Pengeluaran / Unit',
+                    hintText: isStockIn
                         ? 'Contoh: Agen Beras Makmur'
-                        : 'Contoh: Toko Grosir Pasar Baru',
-                    icon: isStockIn
-                        ? Icons.local_shipping_outlined
-                        : Icons.storefront_outlined,
-                    fill: inputFill,
-                    accent: accent,
+                        : 'Contoh: Unit Toko Koperasi',
+                    prefixIcon: Icon(
+                      isStockIn
+                          ? Icons.local_shipping_outlined
+                          : Icons.storefront_outlined,
+                      size: 19,
+                    ),
                   ),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
@@ -350,26 +347,23 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                     controller: _expiryController,
                     readOnly: true,
                     onTap: _pickExpiryDate,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: _inputDeco(
-                      label: 'Tanggal Kedaluwarsa Batch (Opsional)',
-                      hint: 'Ketuk untuk pilih tanggal (FEFO)',
-                      icon: Icons.event_available_outlined,
-                      fill: inputFill,
-                      accent: accent,
+                    decoration: const InputDecoration(
+                      labelText: 'Tanggal Kedaluwarsa Batch (Opsional)',
+                      hintText: 'Ketuk untuk pilih tanggal (FEFO)',
+                      prefixIcon: Icon(
+                        Icons.event_available_outlined,
+                        size: 19,
+                      ),
                     ),
                   ),
                 ],
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _notesController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _inputDeco(
-                    label: 'Catatan Tambahan (Opsional)',
-                    hint: 'Kondisi kemasan baik / nomor surat jalan',
-                    icon: Icons.notes_rounded,
-                    fill: inputFill,
-                    accent: accent,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan Tambahan (Opsional)',
+                    hintText: 'Kondisi kemasan baik / nomor surat jalan',
+                    prefixIcon: Icon(Icons.notes_rounded, size: 19),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -386,14 +380,6 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF94A3B8),
-                          side: const BorderSide(color: Color(0xFF334155)),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                         child: const Text('Batal'),
                       ),
                     ),
@@ -403,15 +389,12 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
                         onPressed: _submit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: accent,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          foregroundColor: Colors.white,
                         ),
                         child: Text(
-                          isStockIn ? 'Simpan Stok Masuk' : 'Simpan Stok Keluar',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          isStockIn
+                              ? 'Simpan Stok Masuk'
+                              : 'Simpan Stok Keluar',
                         ),
                       ),
                     ),
@@ -424,33 +407,6 @@ class _StockTransactionDialogState extends State<_StockTransactionDialog> {
       ),
     );
   }
-
-  InputDecoration _inputDeco({
-    required String label,
-    required String hint,
-    required IconData icon,
-    required Color fill,
-    required Color accent,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5),
-      filled: true,
-      fillColor: fill,
-      prefixIcon: Icon(icon, color: accent, size: 19),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: accent, width: 1.4),
-      ),
-    );
-  }
 }
 
 class _TypeSwitchButton extends StatelessWidget {
@@ -458,6 +414,7 @@ class _TypeSwitchButton extends StatelessWidget {
   final IconData icon;
   final bool selected;
   final Color color;
+  final Color softBg;
   final VoidCallback onTap;
 
   const _TypeSwitchButton({
@@ -465,6 +422,7 @@ class _TypeSwitchButton extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.color,
+    required this.softBg,
     required this.onTap,
   });
 
@@ -474,16 +432,14 @@ class _TypeSwitchButton extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
           decoration: BoxDecoration(
-            color: selected
-                ? color.withValues(alpha: 0.18)
-                : const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? softBg : AppColors.background,
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? color : const Color(0xFF334155),
+              color: selected ? color : AppColors.borderStrong,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -493,7 +449,7 @@ class _TypeSwitchButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: selected ? color : const Color(0xFF94A3B8),
+                color: selected ? color : AppColors.textMuted,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -501,7 +457,7 @@ class _TypeSwitchButton extends StatelessWidget {
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF94A3B8),
+                    color: selected ? color : AppColors.textSecondary,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),

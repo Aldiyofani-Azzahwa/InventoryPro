@@ -1,8 +1,13 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:inventory_pro/app/themes/app_theme.dart';
 import 'package:inventory_pro/controllers/auth_controller.dart';
 import 'package:inventory_pro/controllers/inventory_controller.dart';
+import 'package:inventory_pro/data/repositories/auth_repository.dart';
 import 'package:inventory_pro/main.dart';
 import 'package:inventory_pro/models/stock_transaction_model.dart';
 import 'package:inventory_pro/models/user_role.dart';
@@ -13,135 +18,268 @@ void main() {
   const samplePhotoBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
+  late Directory tempDir;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    tempDir = Directory.systemTemp.createTempSync('inventory_pro_test_');
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+          if (methodCall.method == 'getApplicationDocumentsDirectory') {
+            return tempDir.path;
+          }
+          return null;
+        });
+    await GetStorage.init();
+  });
+
+  tearDownAll(() async {
+    await GetStorage().save();
+    try {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    } catch (_) {
+      // Pada Windows, RandomAccessFile GetStorage tetap terbuka hingga proses test selesai.
+    }
+  });
+
+  setUp(() async {
+    await GetStorage().erase();
+    await GetStorage().save();
+    Get.reset();
+    Get.testMode = false;
+  });
+
   tearDown(() {
     Get.testMode = false;
     Get.reset();
   });
 
-  testWidgets('SplashPage mengarahkan ke LoginPage dan merender UI Gudang Sembako', (
-    WidgetTester tester,
-  ) async {
-    Get.testMode = false;
-    Get.reset();
-    Get.put(AuthController(usePlatformSecureStorage: false));
-    Get.put(InventoryController());
+  testWidgets(
+    'SplashPage mengarahkan ke LoginPage bertema Koperasi Desa Merah Putih tanpa registrasi publik',
+    (WidgetTester tester) async {
+      final repo = LocalAuthRepository(usePlatformSecureStorage: false);
+      Get.put<AuthRepository>(repo);
+      Get.put(AuthController(repository: repo));
+      Get.put(InventoryController());
 
-    await tester.pumpWidget(const MyApp());
-    await tester.pump();
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(const MyApp());
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-    expect(find.byType(MyApp), findsOneWidget);
-    expect(find.text('InventoryPro'), findsOneWidget);
-    expect(find.text('Manajemen Stok Gudang Sembako'), findsOneWidget);
-  });
+      expect(find.byType(MyApp), findsOneWidget);
+      expect(find.text('InventoryPro'), findsOneWidget);
+      expect(find.text('Koperasi Desa Merah Putih'), findsOneWidget);
+      // Sesuai PROJECT.md §3.3: tidak ada registrasi publik pilih role di halaman login.
+      expect(find.text('Daftar Akun'), findsNothing);
+    },
+  );
 
-  testWidgets('InventoryPage menampilkan tab Laporan Ringkas untuk Admin dan menyembunyikannya untuk Karyawan', (
-    WidgetTester tester,
-  ) async {
-    Get.reset();
-    Get.testMode = true;
-    final auth = Get.put(AuthController(usePlatformSecureStorage: false));
-    Get.put(InventoryController());
+  testWidgets(
+    'Dashboard membedakan menu Admin (Kelola Pengguna & Laporan) vs Petugas Gudang',
+    (WidgetTester tester) async {
+      Get.testMode = true;
+      final repo = LocalAuthRepository(usePlatformSecureStorage: false);
+      final auth = Get.put(AuthController(repository: repo));
+      Get.put(InventoryController());
 
-    // Render sebagai Karyawan -> tidak ada tab Laporan Ringkas & tidak ada tombol Barang Baru
-    await auth.login('karyawan@sembako.id', 'karyawan123');
-    await tester.pumpWidget(const GetMaterialApp(home: InventoryPage()));
-    await tester.pump();
+      // Login sebagai Petugas Gudang
+      final errPetugas = await auth.login('petugas@koperasi.id', 'petugas123');
+      expect(errPetugas, isNull);
 
-    expect(find.text('KARYAWAN'), findsOneWidget);
-    expect(find.text('Laporan Ringkas'), findsNothing);
-    expect(find.text('Barang Baru'), findsNothing);
+      await tester.pumpWidget(
+        GetMaterialApp(theme: AppTheme.lightTheme, home: const InventoryPage()),
+      );
+      await tester.pump();
 
-    // Ubah sesi ke Admin -> muncul tab Laporan Ringkas & tombol Barang Baru
-    await auth.login('admin@sembako.id', 'admin123');
-    await tester.pump();
+      expect(find.text('PETUGAS'), findsOneWidget);
+      expect(find.text('Laporan Ringkas'), findsNothing);
+      expect(find.text('Barang Baru'), findsNothing);
+      expect(find.text('Kelola Pengguna'), findsNothing);
 
-    expect(find.text('ADMIN'), findsOneWidget);
-    expect(find.text('Laporan Ringkas'), findsOneWidget);
-    expect(find.text('Barang Baru'), findsOneWidget);
-  });
+      // Login sebagai Admin
+      final errAdmin = await auth.login('admin@koperasi.id', 'admin123');
+      expect(errAdmin, isNull);
+      await tester.pump();
 
-  test('Hak akses Karyawan vs Admin dan mutasi stok + foto kamera berjalan akurat', () async {
-    Get.reset();
-    Get.testMode = true;
-    final auth = Get.put(AuthController(usePlatformSecureStorage: false));
-    final inventory = Get.put(InventoryController());
+      expect(find.text('ADMIN'), findsOneWidget);
+      expect(find.text('Laporan Ringkas'), findsOneWidget);
+      expect(find.text('Barang Baru'), findsOneWidget);
+      expect(find.text('Kelola Pengguna'), findsOneWidget);
+    },
+  );
 
-    // Login sebagai Karyawan
-    await auth.login('karyawan@sembako.id', 'karyawan123');
-    expect(auth.isLoggedIn.value, isTrue);
-    expect(auth.userRole.value, UserRole.karyawan);
-    expect(auth.isAdmin, isFalse);
+  test(
+    'Alur Auth Meeting 11: hash tanpa plaintext, Admin buat Petugas, otorisasi berlapis, nonaktifkan akun & profil',
+    () async {
+      Get.testMode = true;
+      final box = GetStorage();
+      final repo = LocalAuthRepository(
+        usePlatformSecureStorage: false,
+        localBox: box,
+      );
+      final auth = Get.put(AuthController(repository: repo));
 
-    // Karyawan ditolak saat menambah atau menghapus master barang
-    final deniedAdd = inventory.addProduct(
-      sku: 'SMB-999',
-      name: 'Garam Dapur Halus',
-      category: 'Bumbu & Lainnya',
-      unit: 'Pak',
-      initialStock: 20,
-      minStock: 5,
-    );
-    expect(deniedAdd, isNotNull);
+      // Password salah ditolak
+      final wrongPass = await auth.login('admin@koperasi.id', 'salah999');
+      expect(wrongPass, isNotNull);
+      expect(auth.isLoggedIn.value, isFalse);
 
-    final firstId = inventory.products.first.id;
-    final deniedDelete = inventory.deleteProduct(firstId);
-    expect(deniedDelete, isNotNull);
+      // Admin login berhasil
+      final adminErr = await auth.login('admin@koperasi.id', 'admin123');
+      expect(adminErr, isNull);
+      expect(auth.isAdmin, isTrue);
 
-    // Karyawan diizinkan mencatat Stok Masuk beserta foto bukti kamera
-    final beforeStock = inventory.products.first.stock;
-    final stockInRes = inventory.recordStockTransaction(
-      productId: firstId,
-      type: TransactionType.stockIn,
-      quantity: 5,
-      partnerOrTarget: 'Supplier Sembako Nusantara',
-      photoBase64: samplePhotoBase64,
-    );
-    expect(stockInRes.success, isTrue);
-    expect(inventory.products.first.stock, beforeStock + 5);
-    expect(inventory.products.first.hasPhoto, isTrue);
-    expect(
-      inventory.products.first.photoBytes,
-      equals(base64Decode(samplePhotoBase64)),
-    );
+      // Pastikan tidak ada password plaintext tersimpan di storage lokal
+      final rawCreds = jsonEncode(box.read('koperasi_credentials_v2'));
+      expect(rawCreds.contains('admin123'), isFalse);
+      expect(rawCreds.contains('petugas123'), isFalse);
 
-    // Stok keluar melebihi stok wajib ditolak
-    final overOutRes = inventory.recordStockTransaction(
-      productId: firstId,
-      type: TransactionType.stockOut,
-      quantity: 9999,
-      partnerOrTarget: 'Toko Cabang',
-    );
-    expect(overOutRes.success, isFalse);
+      // Admin membuat akun karyawan baru -> otomatis role petugas
+      final createErr = await auth.createPetugasAccount(
+        name: 'Siti Aminah',
+        email: 'siti@koperasi.id',
+        password: 'rahasia123',
+      );
+      expect(createErr, isNull);
 
-    // Login sebagai Admin -> boleh tambah barang baru & picu notifikasi stok menipis
-    await auth.login('admin@sembako.id', 'admin123');
-    expect(auth.isAdmin, isTrue);
+      final rawCredsAfter = jsonEncode(box.read('koperasi_credentials_v2'));
+      expect(rawCredsAfter.contains('rahasia123'), isFalse);
 
-    final addErr = inventory.addProduct(
-      sku: 'SMB-777',
-      name: 'Susu Kental Manis Karton',
-      category: 'Bumbu & Lainnya',
-      unit: 'Dus',
-      initialStock: 12,
-      minStock: 10,
-      photoBase64: samplePhotoBase64,
-    );
-    expect(addErr, isNull);
+      // Login sebagai akun Petugas baru
+      await auth.logout();
+      expect(auth.isLoggedIn.value, isFalse);
 
-    final added = inventory.products.firstWhere((p) => p.sku == 'SMB-777');
-    expect(added.isLowStock, isFalse);
+      final sitiLoginErr = await auth.login('siti@koperasi.id', 'rahasia123');
+      expect(sitiLoginErr, isNull);
+      expect(auth.userRole.value, UserRole.petugas);
+      expect(auth.isAdmin, isFalse);
 
-    // Kurangi stok hingga menyentuh/di bawah batas minimum -> wajib memicu low stock alert
-    final lowStockRes = inventory.recordStockTransaction(
-      productId: added.id,
-      type: TransactionType.stockOut,
-      quantity: 4,
-      partnerOrTarget: 'Warung Sembako Jaya',
-      photoBase64: samplePhotoBase64,
-    );
-    expect(lowStockRes.success, isTrue);
-    expect(lowStockRes.triggeredLowStock, isTrue);
-    expect(lowStockRes.updatedProduct?.stock, 8);
-  });
+      // Petugas ditolak saat mencoba mengakses atau membuat akun pengguna (otorisasi logic)
+      final deniedList = await auth.loadUsers();
+      expect(deniedList, isNotNull);
+      final deniedCreate = await auth.createPetugasAccount(
+        name: 'Akun Ilegal',
+        email: 'ilegal@koperasi.id',
+        password: 'password123',
+      );
+      expect(deniedCreate, isNotNull);
+
+      // Petugas boleh ubah nama profil pribadi, role tetap petugas
+      final profileErr = await auth.updateOwnProfile(name: 'Siti A. Gudang');
+      expect(profileErr, isNull);
+      expect(auth.userName.value, 'Siti A. Gudang');
+      expect(auth.userRole.value, UserRole.petugas);
+
+      final sitiId = auth.currentUser.value!.id;
+
+      // Admin menonaktifkan akun Siti -> Siti tidak bisa login lagi
+      await auth.login('admin@koperasi.id', 'admin123');
+      final disableErr = await auth.setUserActiveStatus(
+        userId: sitiId,
+        isActive: false,
+      );
+      expect(disableErr, isNull);
+
+      // Admin tidak boleh menonaktifkan dirinya sendiri
+      final selfDisableErr = await auth.setUserActiveStatus(
+        userId: auth.currentUser.value!.id,
+        isActive: false,
+      );
+      expect(selfDisableErr, isNotNull);
+
+      await auth.logout();
+      final blockedLogin = await auth.login('siti@koperasi.id', 'rahasia123');
+      expect(blockedLogin, isNotNull);
+      expect(auth.isLoggedIn.value, isFalse);
+    },
+  );
+
+  test(
+    'Hak akses Petugas vs Admin dan mutasi stok + foto kamera berjalan akurat',
+    () async {
+      Get.testMode = true;
+      final repo = LocalAuthRepository(usePlatformSecureStorage: false);
+      final auth = Get.put(AuthController(repository: repo));
+      final inventory = Get.put(InventoryController());
+
+      // Login sebagai Petugas
+      await auth.login('petugas@koperasi.id', 'petugas123');
+      expect(auth.isLoggedIn.value, isTrue);
+      expect(auth.userRole.value, UserRole.petugas);
+      expect(auth.isAdmin, isFalse);
+
+      // Petugas ditolak saat menambah atau menghapus master barang
+      final deniedAdd = inventory.addProduct(
+        sku: 'SMB-999',
+        name: 'Garam Dapur Halus',
+        category: 'Bumbu & Lainnya',
+        unit: 'Pak',
+        initialStock: 20,
+        minStock: 5,
+      );
+      expect(deniedAdd, isNotNull);
+
+      final firstId = inventory.products.first.id;
+      final deniedDelete = inventory.deleteProduct(firstId);
+      expect(deniedDelete, isNotNull);
+
+      // Petugas diizinkan mencatat Stok Masuk beserta foto bukti kamera
+      final beforeStock = inventory.products.first.stock;
+      final stockInRes = inventory.recordStockTransaction(
+        productId: firstId,
+        type: TransactionType.stockIn,
+        quantity: 5,
+        partnerOrTarget: 'Supplier Koperasi Nusantara',
+        photoBase64: samplePhotoBase64,
+      );
+      expect(stockInRes.success, isTrue);
+      expect(inventory.products.first.stock, beforeStock + 5);
+      expect(inventory.products.first.hasPhoto, isTrue);
+      expect(
+        inventory.products.first.photoBytes,
+        equals(base64Decode(samplePhotoBase64)),
+      );
+
+      // Stok keluar melebihi stok wajib ditolak
+      final overOutRes = inventory.recordStockTransaction(
+        productId: firstId,
+        type: TransactionType.stockOut,
+        quantity: 9999,
+        partnerOrTarget: 'Unit Toko',
+      );
+      expect(overOutRes.success, isFalse);
+
+      // Login sebagai Admin -> boleh tambah barang baru & picu notifikasi stok menipis
+      await auth.login('admin@koperasi.id', 'admin123');
+      expect(auth.isAdmin, isTrue);
+
+      final addErr = inventory.addProduct(
+        sku: 'BRS007',
+        name: 'Beras Koperasi Merah Putih 10kg',
+        category: 'Beras',
+        unit: 'Karung',
+        initialStock: 12,
+        minStock: 10,
+        photoBase64: samplePhotoBase64,
+      );
+      expect(addErr, isNull);
+
+      final added = inventory.products.firstWhere((p) => p.sku == 'BRS007');
+      expect(added.isLowStock, isFalse);
+
+      final lowStockRes = inventory.recordStockTransaction(
+        productId: added.id,
+        type: TransactionType.stockOut,
+        quantity: 4,
+        partnerOrTarget: 'Anggota Koperasi',
+        photoBase64: samplePhotoBase64,
+      );
+      expect(lowStockRes.success, isTrue);
+      expect(lowStockRes.triggeredLowStock, isTrue);
+      expect(lowStockRes.updatedProduct?.stock, 8);
+    },
+  );
 }

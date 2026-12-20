@@ -1,6 +1,7 @@
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../app/routes/app_routes.dart';
+import '../app/themes/app_theme.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/inventory_controller.dart';
 import '../models/product_model.dart';
@@ -43,12 +44,12 @@ class _InventoryPageState extends State<InventoryPage> {
       );
       if (err != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Colors.red.shade700, content: Text(err)),
+          SnackBar(backgroundColor: AppColors.danger, content: Text(err)),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.green.shade700,
+            backgroundColor: AppColors.success,
             content: Text('Foto ${item.name} berhasil disimpan.'),
           ),
         );
@@ -57,7 +58,7 @@ class _InventoryPageState extends State<InventoryPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.danger,
           content: Text(
             'Gagal mengambil foto: ${e.toString().replaceFirst('Exception: ', '')}',
           ),
@@ -70,14 +71,9 @@ class _InventoryPageState extends State<InventoryPage> {
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF111827),
-        title: const Text(
-          'Hapus Master Barang?',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('Hapus Master Barang?'),
         content: Text(
           'Hapus "${item.name}" (${item.sku}) dari daftar barang gudang?',
-          style: const TextStyle(color: Color(0xFFCBD5E1)),
         ),
         actions: [
           TextButton(
@@ -90,16 +86,14 @@ class _InventoryPageState extends State<InventoryPage> {
               Navigator.of(dialogCtx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor:
-                      err == null ? Colors.green.shade700 : Colors.red.shade700,
+                  backgroundColor: err == null
+                      ? AppColors.success
+                      : AppColors.danger,
                   content: Text(err ?? 'Barang ${item.name} telah dihapus.'),
                 ),
               );
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Hapus'),
           ),
         ],
@@ -110,11 +104,7 @@ class _InventoryPageState extends State<InventoryPage> {
   void _showLowStockNotificationsSheet() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF111827),
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
       builder: (sheetCtx) {
         return SafeArea(
           child: ConstrainedBox(
@@ -133,16 +123,16 @@ class _InventoryPageState extends State<InventoryPage> {
                       children: [
                         const Icon(
                           Icons.notifications_active_outlined,
-                          color: Color(0xFFF59E0B),
+                          color: AppColors.warning,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Notifikasi Stok Menipis (${lowList.length})',
+                            'Peringatan Stok Menipis (${lowList.length})',
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -150,19 +140,19 @@ class _InventoryPageState extends State<InventoryPage> {
                           onPressed: () => Navigator.of(sheetCtx).pop(),
                           icon: const Icon(
                             Icons.close,
-                            color: Color(0xFF94A3B8),
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const Divider(height: 16, color: AppColors.border),
                     if (lowList.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
                         child: Center(
                           child: Text(
-                            'Semua stok sembako berada di atas batas minimum.',
-                            style: TextStyle(color: Color(0xFF94A3B8)),
+                            'Semua stok barang berada di atas batas minimum.',
+                            style: TextStyle(color: AppColors.textMuted),
                           ),
                         ),
                       )
@@ -177,13 +167,12 @@ class _InventoryPageState extends State<InventoryPage> {
                               margin: const EdgeInsets.only(bottom: 10),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1E293B),
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color: item.isOutOfStock
-                                      ? Colors.redAccent
-                                      : const Color(0xFFF59E0B)
-                                          .withValues(alpha: 0.5),
+                                      ? AppColors.primaryRedBorder
+                                      : AppColors.border,
                                 ),
                               ),
                               child: Row(
@@ -193,8 +182,8 @@ class _InventoryPageState extends State<InventoryPage> {
                                         ? Icons.error_outline
                                         : Icons.warning_amber_rounded,
                                     color: item.isOutOfStock
-                                        ? const Color(0xFFF87171)
-                                        : const Color(0xFFFBBF24),
+                                        ? AppColors.danger
+                                        : AppColors.warning,
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -205,15 +194,15 @@ class _InventoryPageState extends State<InventoryPage> {
                                         Text(
                                           '${item.name} (${item.sku})',
                                           style: const TextStyle(
-                                            color: Colors.white,
+                                            color: AppColors.textPrimary,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 13.5,
                                           ),
                                         ),
                                         Text(
-                                          'Sisa: ${item.stock} ${item.unit}  •  Min: ${item.minStock} ${item.unit}',
+                                          'Sisa: ${item.stock} ${item.unit} • Min: ${item.minStock} ${item.unit}',
                                           style: const TextStyle(
-                                            color: Color(0xFFCBD5E1),
+                                            color: AppColors.textSecondary,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -230,20 +219,16 @@ class _InventoryPageState extends State<InventoryPage> {
                                       );
                                     },
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF10B981),
-                                      foregroundColor: Colors.black,
+                                      backgroundColor: AppColors.success,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
-                                        vertical: 6,
+                                        vertical: 8,
                                       ),
                                       minimumSize: Size.zero,
                                     ),
                                     child: const Text(
                                       '+ Masuk',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12,
-                                      ),
+                                      style: TextStyle(fontSize: 12),
                                     ),
                                   ),
                                 ],
@@ -262,84 +247,6 @@ class _InventoryPageState extends State<InventoryPage> {
     );
   }
 
-  void _showSessionProfileDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: const Color(0xFF111827),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          'Profil & Sesi Pengguna',
-          style: TextStyle(color: Colors.white, fontSize: 17),
-        ),
-        content: Obx(() {
-          final role = _authController.userRole.value;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _ProfileRow(
-                label: 'Nama',
-                value: _authController.userName.value.isEmpty
-                    ? role.label
-                    : _authController.userName.value,
-              ),
-              _ProfileRow(
-                label: 'Email',
-                value: _authController.userEmail.value,
-              ),
-              _ProfileRow(label: 'Peran (Role)', value: role.label),
-              _ProfileRow(label: 'Hak Akses', value: role.description),
-              _ProfileRow(
-                label: 'Token (SecureStorage)',
-                value: _authController.token.value.isEmpty
-                    ? '-'
-                    : _authController.token.value,
-              ),
-            ],
-          );
-        }),
-        actions: [
-          if (_authController.isAdmin)
-            TextButton(
-              onPressed: () {
-                _inventoryController.resetToSampleSembako();
-                Navigator.of(dialogCtx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: Colors.green.shade700,
-                    content: const Text(
-                      'Data contoh Gudang Sembako berhasil dipulihkan.',
-                    ),
-                  ),
-                );
-              },
-              child: const Text(
-                'Reset Data Contoh',
-                style: TextStyle(color: Color(0xFFF59E0B)),
-              ),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: const Text('Tutup'),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(dialogCtx).pop();
-              _authController.logout();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
-            ),
-            icon: const Icon(Icons.logout, size: 16),
-            label: const Text('Logout'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -348,50 +255,51 @@ class _InventoryPageState extends State<InventoryPage> {
       final lowCount = _inventoryController.lowStockCount;
 
       final maxTabIndex = isAdmin ? 2 : 1;
-      final safeTab =
-          _activeTabIndex > maxTabIndex ? 0 : _activeTabIndex;
+      final safeTab = _activeTabIndex > maxTabIndex ? 0 : _activeTabIndex;
 
       return Scaffold(
-        backgroundColor: const Color(0xFF090D16),
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF111827),
-          foregroundColor: Colors.white,
-          elevation: 0,
           title: Row(
             children: [
-              const Icon(
-                Icons.inventory_2_rounded,
-                color: Color(0xFF06B6D4),
-                size: 24,
-              ),
+              const Icon(Icons.inventory_2_rounded, size: 22),
               const SizedBox(width: 10),
               const Flexible(
-                child: Text(
-                  'Gudang Sembako',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'InventoryPro',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      'Koperasi Desa Merah Putih',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFFFEE2E2),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: isAdmin
-                      ? const Color(0xFF06B6D4).withValues(alpha: 0.2)
-                      : const Color(0xFFF59E0B).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isAdmin
-                        ? const Color(0xFF06B6D4)
-                        : const Color(0xFFF59E0B),
-                  ),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   role.shortLabel.toUpperCase(),
-                  style: TextStyle(
-                    color: isAdmin
-                        ? const Color(0xFF22D3EE)
-                        : const Color(0xFFFBBF24),
+                  style: const TextStyle(
+                    color: AppColors.primaryRed,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -410,9 +318,6 @@ class _InventoryPageState extends State<InventoryPage> {
                     lowCount > 0
                         ? Icons.notifications_active_rounded
                         : Icons.notifications_none_rounded,
-                    color: lowCount > 0
-                        ? const Color(0xFFFBBF24)
-                        : const Color(0xFFCBD5E1),
                   ),
                   if (lowCount > 0)
                     Positioned(
@@ -424,15 +329,16 @@ class _InventoryPageState extends State<InventoryPage> {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.redAccent,
+                          color: AppColors.warning,
                           borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white, width: 1),
                         ),
                         child: Text(
                           '$lowCount',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -440,18 +346,21 @@ class _InventoryPageState extends State<InventoryPage> {
                 ],
               ),
             ),
-            IconButton(
-              tooltip: 'Profil & Sesi',
-              onPressed: _showSessionProfileDialog,
-              icon: const Icon(
-                Icons.account_circle_outlined,
-                color: Color(0xFF22D3EE),
+            if (isAdmin)
+              IconButton(
+                tooltip: 'Manajemen Pengguna',
+                onPressed: () => Get.toNamed(AppRoutes.users),
+                icon: const Icon(Icons.group_outlined),
               ),
+            IconButton(
+              tooltip: 'Profil Pengguna',
+              onPressed: () => Get.toNamed(AppRoutes.profile),
+              icon: const Icon(Icons.account_circle_outlined),
             ),
             IconButton(
               tooltip: 'Logout',
               onPressed: _authController.logout,
-              icon: const Icon(Icons.logout, color: Color(0xFFF87171)),
+              icon: const Icon(Icons.logout_rounded),
             ),
           ],
         ),
@@ -472,27 +381,29 @@ class _InventoryPageState extends State<InventoryPage> {
           isAdmin: isAdmin,
           currentTab: safeTab,
         ),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: safeTab,
-          onTap: (idx) => setState(() => _activeTabIndex = idx),
-          backgroundColor: const Color(0xFF111827),
-          selectedItemColor: const Color(0xFF22D3EE),
-          unselectedItemColor: const Color(0xFF64748B),
-          items: [
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.warehouse_outlined),
-              label: 'Stok Sembako',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.swap_vert_circle_outlined),
-              label: 'Stok Masuk/Keluar',
-            ),
-            if (isAdmin)
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: BottomNavigationBar(
+            currentIndex: safeTab,
+            onTap: (idx) => setState(() => _activeTabIndex = idx),
+            items: [
               const BottomNavigationBarItem(
-                icon: Icon(Icons.analytics_outlined),
-                label: 'Laporan Ringkas',
+                icon: Icon(Icons.warehouse_outlined),
+                label: 'Stok Barang',
               ),
-          ],
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.swap_vert_circle_outlined),
+                label: 'Masuk / Keluar',
+              ),
+              if (isAdmin)
+                const BottomNavigationBarItem(
+                  icon: Icon(Icons.analytics_outlined),
+                  label: 'Laporan Ringkas',
+                ),
+            ],
+          ),
         ),
       );
     });
@@ -511,19 +422,19 @@ class _InventoryPageState extends State<InventoryPage> {
           FloatingActionButton.extended(
             heroTag: 'fab_mutasi',
             onPressed: () => showStockTransactionDialog(context),
-            backgroundColor: const Color(0xFF10B981),
-            foregroundColor: Colors.black,
+            backgroundColor: AppColors.success,
+            foregroundColor: Colors.white,
             icon: const Icon(Icons.swap_vert_rounded),
             label: const Text(
               'Masuk/Keluar',
-              style: TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(width: 10),
           FloatingActionButton.extended(
             heroTag: 'fab_tambah_master',
             onPressed: () => showProductFormDialog(context),
-            backgroundColor: const Color(0xFF2563EB),
+            backgroundColor: AppColors.primaryRed,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.add),
             label: const Text(
@@ -538,12 +449,12 @@ class _InventoryPageState extends State<InventoryPage> {
     return FloatingActionButton.extended(
       heroTag: 'fab_catat_stok',
       onPressed: () => showStockTransactionDialog(context),
-      backgroundColor: const Color(0xFF10B981),
-      foregroundColor: Colors.black,
+      backgroundColor: AppColors.primaryRed,
+      foregroundColor: Colors.white,
       icon: const Icon(Icons.add_a_photo_outlined),
       label: const Text(
         'Catat Masuk / Keluar',
-        style: TextStyle(fontWeight: FontWeight.w800),
+        style: TextStyle(fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -556,37 +467,116 @@ class _InventoryPageState extends State<InventoryPage> {
       final items = _inventoryController.filteredProducts;
       final onlyLow = _inventoryController.filterLowStockOnly.value;
       final selectedCat = _inventoryController.selectedCategory.value;
+      final userName = _authController.userName.value;
+      final roleLabel = _authController.userRole.value.label;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Kartu identitas sesi & akses cepat berbasis role
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryRedSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      isAdmin
+                          ? Icons.admin_panel_settings_outlined
+                          : Icons.badge_outlined,
+                      color: AppColors.primaryRed,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          userName.isEmpty ? roleLabel : userName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        Text(
+                          '$roleLabel • ${_inventoryController.totalProductTypes} barang (${_inventoryController.totalStockUnits} unit)',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isAdmin)
+                    OutlinedButton.icon(
+                      onPressed: () => Get.toNamed(AppRoutes.users),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primaryRed,
+                        side: const BorderSide(
+                          color: AppColors.primaryRedBorder,
+                        ),
+                        backgroundColor: AppColors.primaryRedSoft,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        minimumSize: Size.zero,
+                      ),
+                      icon: const Icon(Icons.group_outlined, size: 16),
+                      label: const Text(
+                        'Kelola Pengguna',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
           if (lowCount > 0)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                  horizontal: 12,
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF78350F).withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.warningSoft,
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                    color: AppColors.warning.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.warning_amber_rounded,
-                      color: Color(0xFFFBBF24),
+                      color: AppColors.warning,
+                      size: 20,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '$lowCount barang sembako stoknya menipis / di bawah batas minimum!',
+                        '$lowCount barang stoknya menipis / di bawah batas minimum.',
                         style: const TextStyle(
-                          color: Color(0xFFFEF3C7),
+                          color: AppColors.textPrimary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -598,7 +588,7 @@ class _InventoryPageState extends State<InventoryPage> {
                             !onlyLow;
                       },
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFFBBF24),
+                        foregroundColor: AppColors.warning,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -606,7 +596,7 @@ class _InventoryPageState extends State<InventoryPage> {
                       child: Text(
                         onlyLow ? 'Tampilkan Semua' : 'Filter Menipis',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
                       ),
@@ -616,22 +606,19 @@ class _InventoryPageState extends State<InventoryPage> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
               controller: _searchController,
               onChanged: (v) => _inventoryController.searchQuery.value = v,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13.5,
+              ),
               decoration: InputDecoration(
-                hintText: 'Cari beras, minyak, gula, atau kode SKU...',
-                hintStyle: const TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 13,
-                ),
-                filled: true,
-                fillColor: const Color(0xFF111827),
+                hintText: 'Cari beras, minyak, gula, atau kode barang...',
                 prefixIcon: const Icon(
                   Icons.search,
-                  color: Color(0xFF06B6D4),
+                  color: AppColors.textMuted,
                   size: 20,
                 ),
                 suffixIcon: _inventoryController.searchQuery.value.isNotEmpty
@@ -642,20 +629,11 @@ class _InventoryPageState extends State<InventoryPage> {
                         },
                         icon: const Icon(
                           Icons.clear,
-                          color: Color(0xFF94A3B8),
+                          color: AppColors.textMuted,
                           size: 18,
                         ),
                       )
                     : null,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF1E293B)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF1E293B)),
-                ),
               ),
             ),
           ),
@@ -672,27 +650,25 @@ class _InventoryPageState extends State<InventoryPage> {
                 return InkWell(
                   onTap: () =>
                       _inventoryController.selectedCategory.value = cat,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(8),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: active
-                          ? const Color(0xFF06B6D4).withValues(alpha: 0.2)
-                          : const Color(0xFF111827),
-                      borderRadius: BorderRadius.circular(18),
+                      color: active ? AppColors.primaryRed : AppColors.surface,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: active
-                            ? const Color(0xFF06B6D4)
-                            : const Color(0xFF1E293B),
+                            ? AppColors.primaryRed
+                            : AppColors.borderStrong,
                       ),
                     ),
                     child: Text(
                       cat,
                       style: TextStyle(
-                        color: active ? Colors.white : const Color(0xFF94A3B8),
+                        color: active ? Colors.white : AppColors.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -707,8 +683,8 @@ class _InventoryPageState extends State<InventoryPage> {
             child: items.isEmpty
                 ? const Center(
                     child: Text(
-                      'Tidak ada barang sembako yang cocok dengan pencarian.',
-                      style: TextStyle(color: Color(0xFF94A3B8)),
+                      'Tidak ada barang yang cocok dengan pencarian.',
+                      style: TextStyle(color: AppColors.textMuted),
                     ),
                   )
                 : ListView.builder(
@@ -768,10 +744,11 @@ class _SembakoProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bytes = item.photoBytes;
     final statusColor = item.isOutOfStock
-        ? const Color(0xFFEF4444)
-        : (item.isLowStock
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFF10B981));
+        ? AppColors.danger
+        : (item.isLowStock ? AppColors.warning : AppColors.success);
+    final statusBg = item.isOutOfStock
+        ? AppColors.dangerSoft
+        : (item.isLowStock ? AppColors.warningSoft : AppColors.successSoft);
     final statusText = item.isOutOfStock
         ? 'HABIS'
         : (item.isLowStock ? 'STOK MENIPIS' : 'AMAN');
@@ -780,12 +757,14 @@ class _SembakoProductCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: item.isLowStock
-              ? statusColor.withValues(alpha: 0.55)
-              : const Color(0xFF1E293B),
+          color: item.isOutOfStock
+              ? AppColors.primaryRedBorder
+              : (item.isLowStock
+                  ? AppColors.warning.withValues(alpha: 0.45)
+                  : AppColors.border),
         ),
       ),
       child: Column(
@@ -805,13 +784,13 @@ class _SembakoProductCard extends StatelessWidget {
                   width: 68,
                   height: 68,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF334155)),
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: bytes != null
                       ? ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(9),
                           child: Image.memory(bytes, fit: BoxFit.cover),
                         )
                       : const Column(
@@ -819,14 +798,14 @@ class _SembakoProductCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.add_a_photo_outlined,
-                              color: Color(0xFF06B6D4),
-                              size: 22,
+                              color: AppColors.primaryRed,
+                              size: 20,
                             ),
                             SizedBox(height: 2),
                             Text(
                               'Foto',
                               style: TextStyle(
-                                color: Color(0xFF94A3B8),
+                                color: AppColors.textMuted,
                                 fontSize: 10,
                               ),
                             ),
@@ -839,7 +818,9 @@ class _SembakoProductCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -847,25 +828,25 @@ class _SembakoProductCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E293B),
+                            color: AppColors.surfaceMuted,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${item.sku} • ${item.category}',
                             style: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.textSecondary,
                               fontSize: 11,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: statusColor.withValues(alpha: 0.16),
+                            color: statusBg,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -883,22 +864,23 @@ class _SembakoProductCard extends StatelessWidget {
                     Text(
                       item.name,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                        fontSize: 14.5,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Text(
                       'Batas minimum: ${item.minStock} ${item.unit}',
                       style: const TextStyle(
-                        color: Color(0xFF64748B),
+                        color: AppColors.textMuted,
                         fontSize: 12,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -906,14 +888,14 @@ class _SembakoProductCard extends StatelessWidget {
                     '${item.stock}',
                     style: TextStyle(
                       color: statusColor,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       fontSize: 22,
                     ),
                   ),
                   Text(
                     item.unit,
                     style: const TextStyle(
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.textSecondary,
                       fontSize: 11.5,
                     ),
                   ),
@@ -922,38 +904,38 @@ class _SembakoProductCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Divider(color: Color(0xFF1E293B), height: 1),
+          const Divider(color: AppColors.border, height: 1),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _MiniActionBtn(
-                    label: '+ Masuk',
-                    icon: Icons.add,
-                    color: const Color(0xFF10B981),
-                    onTap: onStockIn,
-                  ),
-                  const SizedBox(width: 6),
-                  _MiniActionBtn(
-                    label: '- Keluar',
-                    icon: Icons.remove,
-                    color: const Color(0xFFF59E0B),
-                    onTap: onStockOut,
-                  ),
-                  const SizedBox(width: 6),
-                  _MiniActionBtn(
-                    label: 'Kamera',
-                    icon: Icons.camera_alt_outlined,
-                    color: const Color(0xFF06B6D4),
-                    onTap: onCapturePhoto,
-                  ),
-                ],
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _MiniActionBtn(
+                      label: '+ Masuk',
+                      icon: Icons.add,
+                      color: AppColors.success,
+                      bg: AppColors.successSoft,
+                      onTap: onStockIn,
+                    ),
+                    _MiniActionBtn(
+                      label: '- Keluar',
+                      icon: Icons.remove,
+                      color: AppColors.warning,
+                      bg: AppColors.warningSoft,
+                      onTap: onStockOut,
+                    ),
+                    _MiniActionBtn(
+                      label: 'Kamera',
+                      icon: Icons.camera_alt_outlined,
+                      color: AppColors.primaryRed,
+                      bg: AppColors.primaryRedSoft,
+                      onTap: onCapturePhoto,
+                    ),
+                  ],
+                ),
               ),
               if (isAdmin)
                 Row(
@@ -967,7 +949,7 @@ class _SembakoProductCard extends StatelessWidget {
                       icon: const Icon(
                         Icons.edit_outlined,
                         size: 18,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     IconButton(
@@ -978,7 +960,7 @@ class _SembakoProductCard extends StatelessWidget {
                       icon: const Icon(
                         Icons.delete_outline,
                         size: 18,
-                        color: Color(0xFFF87171),
+                        color: AppColors.danger,
                       ),
                     ),
                   ],
@@ -995,12 +977,14 @@ class _MiniActionBtn extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color color;
+  final Color bg;
   final VoidCallback onTap;
 
   const _MiniActionBtn({
     required this.label,
     required this.icon,
     required this.color,
+    required this.bg,
     required this.onTap,
   });
 
@@ -1010,17 +994,17 @@ class _MiniActionBtn extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
+          color: bg,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.4)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 13.5, color: color),
-            const SizedBox(width: 3),
+            const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
@@ -1031,33 +1015,6 @@ class _MiniActionBtn extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProfileRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _ProfileRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5),
-          ),
-          Text(
-            value,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
-          ),
-        ],
       ),
     );
   }

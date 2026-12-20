@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
+import '../app/themes/app_theme.dart';
 
 int _cameraViewCounter = 0;
 
@@ -49,8 +50,8 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
     video.style.width = '100%';
     video.style.height = '100%';
     video.style.objectFit = 'cover';
-    video.style.borderRadius = '12px';
-    video.style.backgroundColor = '#020617';
+    video.style.borderRadius = '10px';
+    video.style.backgroundColor = '#111827';
     _videoElement = video;
 
     ui_web.platformViewRegistry.registerViewFactory(
@@ -104,7 +105,6 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
             .toDart;
       } else {
         try {
-          // Utamakan kamera belakang jika tersedia (HP/tablet), fallback ke kamera default (webcam laptop).
           stream = await mediaDevices
               .getUserMedia(
                 web.MediaStreamConstraints(
@@ -141,7 +141,6 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
         await video.play().toDart;
       }
 
-      // Ambil daftar kamera yang tersedia setelah izin diberikan untuk tombol ganti kamera.
       try {
         final devices = await mediaDevices.enumerateDevices().toDart;
         final cameras = devices.toDart
@@ -175,13 +174,13 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
   String _formatWebCameraError(Object error) {
     final msg = error.toString();
     if (msg.contains('NotAllowedError') || msg.contains('PermissionDenied')) {
-      return 'Izin kamera ditolak oleh browser. Klik ikon gembok/kamera di address bar Chrome lalu izinkan akses kamera, kemudian tekan Coba Lagi.';
+      return 'Izin kamera ditolak oleh browser. Klik ikon kamera di address bar Chrome lalu izinkan akses kamera, kemudian tekan Coba Lagi.';
     }
     if (msg.contains('NotFoundError') || msg.contains('DevicesNotFound')) {
       return 'Perangkat kamera/webcam tidak ditemukan pada perangkat ini. Pastikan kamera terpasang atau gunakan tombol Galeri.';
     }
     if (msg.contains('NotReadableError') || msg.contains('TrackStartError')) {
-      return 'Kamera sedang digunakan oleh aplikasi lain (misalnya Zoom/Meet/Camera Windows). Tutup aplikasi tersebut lalu tekan Coba Lagi.';
+      return 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi tersebut lalu tekan Coba Lagi.';
     }
     if (msg.contains('SecurityError') || !web.window.isSecureContext) {
       return 'Browser hanya mengizinkan akses kamera pada localhost atau HTTPS.';
@@ -201,9 +200,9 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
     final video = _videoElement;
     if (video == null || video.videoWidth <= 0 || video.videoHeight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.orange.shade800,
-          content: const Text(
+        const SnackBar(
+          backgroundColor: AppColors.warning,
+          content: Text(
             'Kamera masih memuat gambar, tunggu sebentar lalu coba lagi.',
           ),
         ),
@@ -246,7 +245,7 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
       setState(() => _isTakingPhoto = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.danger,
           content: Text('Gagal memotret dari kamera: $e'),
         ),
       );
@@ -256,8 +255,6 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: const Color(0xFF111827),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -272,12 +269,12 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF06B6D4).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.primaryRedSoft,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
                       Icons.camera_alt_rounded,
-                      color: Color(0xFF22D3EE),
+                      color: AppColors.primaryRed,
                       size: 20,
                     ),
                   ),
@@ -287,17 +284,17 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Kamera Langsung (Live)',
+                          'Kamera Langsung',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          'Arahkan kamera ke barang sembako lalu tekan Jepret',
+                          'Arahkan kamera ke barang lalu tekan Jepret Foto',
                           style: TextStyle(
-                            color: Color(0xFF94A3B8),
+                            color: AppColors.textSecondary,
                             fontSize: 11.5,
                           ),
                         ),
@@ -310,7 +307,7 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                       onPressed: _isInitializing ? null : _switchCamera,
                       icon: const Icon(
                         Icons.cameraswitch_rounded,
-                        color: Color(0xFF22D3EE),
+                        color: AppColors.primaryRed,
                       ),
                     ),
                   IconButton(
@@ -319,16 +316,16 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                       _stopCurrentStream();
                       Navigator.of(context).pop(null);
                     },
-                    icon: const Icon(Icons.close, color: Color(0xFF94A3B8)),
+                    icon: const Icon(Icons.close, color: AppColors.textMuted),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(10),
                 child: Container(
                   height: 300,
-                  color: const Color(0xFF020617),
+                  color: const Color(0xFF111827),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -336,19 +333,19 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                         HtmlElementView(viewType: _viewType),
                       if (_isInitializing && _errorMessage == null)
                         const ColoredBox(
-                          color: Color(0xCC020617),
+                          color: Color(0xCC111827),
                           child: Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 CircularProgressIndicator(
-                                  color: Color(0xFF06B6D4),
+                                  color: AppColors.primaryRed,
                                 ),
                                 SizedBox(height: 12),
                                 Text(
                                   'Mengaktifkan kamera perangkat...',
                                   style: TextStyle(
-                                    color: Color(0xFFCBD5E1),
+                                    color: Colors.white,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -357,7 +354,8 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                           ),
                         ),
                       if (_errorMessage != null)
-                        Padding(
+                        Container(
+                          color: AppColors.background,
                           padding: const EdgeInsets.all(20),
                           child: Center(
                             child: Column(
@@ -365,27 +363,21 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                               children: [
                                 const Icon(
                                   Icons.videocam_off_rounded,
-                                  color: Color(0xFFF87171),
-                                  size: 40,
+                                  color: AppColors.danger,
+                                  size: 38,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
                                   _errorMessage!,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    color: Color(0xFFE2E8F0),
+                                    color: AppColors.textPrimary,
                                     fontSize: 13,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
                                 OutlinedButton.icon(
                                   onPressed: () => _startCamera(),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: const Color(0xFF22D3EE),
-                                    side: const BorderSide(
-                                      color: Color(0xFF06B6D4),
-                                    ),
-                                  ),
                                   icon: const Icon(Icons.refresh, size: 18),
                                   label: const Text('Coba Lagi'),
                                 ),
@@ -406,14 +398,6 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                         _stopCurrentStream();
                         Navigator.of(context).pop(null);
                       },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF94A3B8),
-                        side: const BorderSide(color: Color(0xFF334155)),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
                       child: const Text('Batal'),
                     ),
                   ),
@@ -427,20 +411,9 @@ class _WebCameraCaptureDialogState extends State<_WebCameraCaptureDialog> {
                               _errorMessage != null)
                           ? null
                           : _captureFrame,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF06B6D4),
-                        foregroundColor: Colors.black,
-                        disabledBackgroundColor: const Color(0xFF1E293B),
-                        disabledForegroundColor: const Color(0xFF64748B),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
                       icon: const Icon(Icons.camera_rounded, size: 20),
                       label: Text(
                         _isTakingPhoto ? 'Menyimpan...' : 'Jepret Foto',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),

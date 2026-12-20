@@ -1,6 +1,7 @@
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../app/routes/app_routes.dart';
+import '../app/themes/app_theme.dart';
 import '../controllers/auth_controller.dart';
 
 class SplashPage extends StatefulWidget {
@@ -22,36 +23,72 @@ class _SplashPageState extends State<SplashPage> {
   Future<void> _initRoute() async {
     if (!Get.isRegistered<AuthController>()) return;
     final authController = Get.find<AuthController>();
-    final hasToken = await authController.checkLoginStatus();
+    final hasSession = await authController.checkLoginStatus();
     if (!mounted) return;
-    if (hasToken) {
-      Get.offAllNamed('/inventory');
+    if (hasSession) {
+      Get.offAllNamed(AppRoutes.inventory);
     } else {
-      Get.offAllNamed('/login');
+      Get.offAllNamed(AppRoutes.login);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF0B1120),
+    return Scaffold(
+      backgroundColor: AppColors.surface,
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.inventory_2_rounded,
-              size: 64,
-              color: Color(0xFF06B6D4),
-            ),
-            SizedBox(height: 16),
-            CircularProgressIndicator(color: Color(0xFF06B6D4)),
-            SizedBox(height: 14),
-            Text(
-              'Memuat Gudang Sembako...',
-              style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryRed,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.inventory_2_rounded,
+                  size: 38,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'InventoryPro',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Koperasi Desa Merah Putih',
+                style: TextStyle(
+                  color: AppColors.primaryRed,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 24),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.primaryRed,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Memeriksa sesi pengguna...',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              ),
+            ],
+          ),
         ),
       ),
     );

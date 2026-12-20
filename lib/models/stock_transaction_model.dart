@@ -102,8 +102,8 @@ class StockTransactionModel {
       notes: map['notes']?.toString() ?? '',
       expiryDate: map['expiryDate']?.toString(),
       photoBase64: map['photoBase64']?.toString(),
-      actorName: map['actorName']?.toString() ?? 'Petugas',
-      actorRole: map['actorRole']?.toString() ?? 'karyawan',
+      actorName: map['actorName']?.toString() ?? 'Petugas Gudang',
+      actorRole: map['actorRole']?.toString() ?? 'petugas',
       createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
           DateTime.now(),
     );

@@ -53,7 +53,7 @@ class InventoryController extends GetxController {
   }
 
   UserRole get currentActorRole =>
-      _authOrNull?.userRole.value ?? UserRole.karyawan;
+      _authOrNull?.userRole.value ?? UserRole.petugas;
 
   List<String> get filterCategories => ['Semua', ...ProductModel.categories];
 
@@ -223,7 +223,7 @@ class InventoryController extends GetxController {
         partnerOrTarget: 'UD Pangan Jaya Delanggu',
         notes: 'Pengiriman rutin beras kualitas premium',
         expiryDate: '2027-08-15',
-        actorName: 'Admin Gudang Sembako',
+        actorName: 'Admin Koperasi Merah Putih',
         actorRole: UserRole.admin.key,
         createdAt: now.subtract(const Duration(hours: 5)),
       ),
@@ -239,8 +239,8 @@ class InventoryController extends GetxController {
         stockAfter: 4,
         partnerOrTarget: 'Toko Sembako Makmur Pasar Baru',
         notes: 'Pesanan grosir mingguan',
-        actorName: 'Karyawan Gudang',
-        actorRole: UserRole.karyawan.key,
+        actorName: 'Petugas Gudang Utama',
+        actorRole: UserRole.petugas.key,
         createdAt: now.subtract(const Duration(hours: 2)),
       ),
     ];
@@ -392,7 +392,7 @@ class InventoryController extends GetxController {
   /// Hanya Admin yang dapat menghapus master barang.
   String? deleteProduct(String productId) {
     if (!isCurrentUserAdmin) {
-      return 'Akses ditolak: Karyawan tidak memiliki izin menghapus data master.';
+      return 'Akses ditolak: Petugas Gudang tidak memiliki izin menghapus data master.';
     }
     final idx = products.indexWhere((p) => p.id == productId);
     if (idx == -1) return 'Barang tidak ditemukan.';

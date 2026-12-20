@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../app/themes/app_theme.dart';
 import '../services/camera_service.dart';
 
 class PhotoPickerBox extends StatefulWidget {
@@ -67,7 +67,7 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.danger,
           content: Text(
             'Gagal mengakses kamera/galeri: ${e.toString().replaceFirst('Exception: ', '')}',
           ),
@@ -92,11 +92,9 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFF06B6D4).withValues(alpha: 0.35),
-        ),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +103,7 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
             children: [
               const Icon(
                 Icons.camera_alt_outlined,
-                color: Color(0xFF06B6D4),
+                color: AppColors.primaryRed,
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -113,9 +111,9 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
                 child: Text(
                   widget.label,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13.5,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -123,7 +121,7 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
                 TextButton.icon(
                   onPressed: _clearPhoto,
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFF87171),
+                    foregroundColor: AppColors.danger,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -136,7 +134,7 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
           const SizedBox(height: 10),
           if (bytes != null)
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               child: GestureDetector(
                 onTap: () => showPhotoPreviewDialog(
                   context,
@@ -159,8 +157,8 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(8),
+                        color: Colors.black.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -183,21 +181,21 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 18),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF334155)),
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
               ),
               child: const Column(
                 children: [
                   Icon(
                     Icons.add_a_photo_outlined,
-                    color: Color(0xFF64748B),
-                    size: 30,
+                    color: AppColors.textMuted,
+                    size: 28,
                   ),
                   SizedBox(height: 6),
                   Text(
                     'Belum ada foto barang',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
@@ -206,28 +204,28 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: ElevatedButton.icon(
                   onPressed: _isCapturing
                       ? null
                       : () => _pickDirect(ImageSource.camera),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF22D3EE),
-                    side: const BorderSide(color: Color(0xFF06B6D4)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryRed,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                   icon: _isCapturing
                       ? const SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(Icons.camera_alt_rounded, size: 17),
                   label: const Text(
                     'Kamera',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -238,11 +236,6 @@ class _PhotoPickerBoxState extends State<PhotoPickerBox> {
                       ? null
                       : () => _pickDirect(ImageSource.gallery),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFCBD5E1),
-                    side: const BorderSide(color: Color(0xFF475569)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                   icon: const Icon(Icons.photo_library_outlined, size: 17),
@@ -269,8 +262,6 @@ void showPhotoPreviewDialog(
     context: context,
     builder: (dialogContext) {
       return Dialog(
-        backgroundColor: const Color(0xFF111827),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Padding(
@@ -285,7 +276,7 @@ void showPhotoPreviewDialog(
                         title,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
@@ -293,19 +284,19 @@ void showPhotoPreviewDialog(
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close, color: Color(0xFF94A3B8)),
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 380),
-                    child: Image.memory(
-                      bytes,
-                      fit: BoxFit.contain,
-                    ),
+                    child: Image.memory(bytes, fit: BoxFit.contain),
                   ),
                 ),
               ],

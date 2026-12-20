@@ -1,326 +1,241 @@
-import 'dart:async';
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
+import '../app/routes/app_routes.dart';
+import '../app/themes/app_theme.dart';
+import '../data/repositories/auth_repository.dart';
+import '../models/user_model.dart';
 import '../models/user_role.dart';
-import '../services/auth_service.dart';
 
 class AuthController extends GetxController {
-  final bool usePlatformSecureStorage;
-  final AuthService _authService = AuthService();
-  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
-  final GetStorage _localBox = GetStorage();
+  final AuthRepository _repository;
 
-  AuthController({this.usePlatformSecureStorage = true});
+  AuthController({
+    AuthRepository? repository,
+    bool usePlatformSecureStorage = true,
+  }) : _repository =
+            repository ??
+            LocalAuthRepository(
+              usePlatformSecureStorage: usePlatformSecureStorage,
+            );
 
-  static const String _tokenKey = 'auth_token';
-  static const String _emailKey = 'auth_email';
-  static const String _roleKey = 'auth_role';
-  static const String _nameKey = 'auth_name';
-  static const String _registeredUsersKey = 'registered_users_v1';
-
+  final Rxn<UserModel> currentUser = Rxn<UserModel>();
   final RxBool isLoggedIn = false.obs;
   final RxBool isLoading = false.obs;
   final RxString userEmail = ''.obs;
   final RxString userName = ''.obs;
   final RxString token = ''.obs;
-  final Rx<UserRole> userRole = UserRole.karyawan.obs;
+  final Rx<UserRole> userRole = UserRole.petugas.obs;
 
-  bool get isAdmin => userRole.value == UserRole.admin;
-  bool get isKaryawan => userRole.value == UserRole.karyawan;
+  final RxList<UserModel> managedUsers = <UserModel>[].obs;
+  final RxBool isLoadingUsers = false.obs;
+
+  bool get isAdmin =>
+      currentUser.value?.isAdmin == true &&
+      currentUser.value?.isActive == true;
+  bool get isPetugas =>
+      currentUser.value?.isPetugas == true &&
+      currentUser.value?.isActive == true;
 
   @override
   void onInit() {
     super.onInit();
-    _ensureDefaultAccounts();
-  }
-
-  void _ensureDefaultAccounts() {
-    final users = _readRegisteredUsers();
-    bool changed = false;
-
-    if (!users.containsKey('admin@sembako.id')) {
-      users['admin@sembako.id'] = {
-        'email': 'admin@sembako.id',
-        'password': 'admin123',
-        'role': UserRole.admin.key,
-        'name': 'Admin Gudang Sembako',
-      };
-      changed = true;
-    }
-
-    if (!users.containsKey('karyawan@sembako.id')) {
-      users['karyawan@sembako.id'] = {
-        'email': 'karyawan@sembako.id',
-        'password': 'karyawan123',
-        'role': UserRole.karyawan.key,
-        'name': 'Karyawan Gudang',
-      };
-      changed = true;
-    }
-
-    if (changed) {
-      _saveRegisteredUsers(users);
+    if (_repository is LocalAuthRepository) {
+      _repository.ensureInitialized();
     }
   }
 
-  Map<String, Map<String, dynamic>> _readRegisteredUsers() {
-    final raw = _localBox.read<dynamic>(_registeredUsersKey);
-    if (raw is Map) {
-      final result = <String, Map<String, dynamic>>{};
-      raw.forEach((key, value) {
-        if (value is Map) {
-          result[key.toString().toLowerCase()] =
-              Map<String, dynamic>.from(value);
-        }
-      });
-      return result;
-    }
-    return <String, Map<String, dynamic>>{};
-  }
-
-  void _saveRegisteredUsers(Map<String, Map<String, dynamic>> users) {
-    _localBox.write(_registeredUsersKey, users);
-  }
-
-  Future<String?> _readSecureOrLocal(String key) async {
-    if (usePlatformSecureStorage) {
-      try {
-        final val = await _secureStorage.read(key: key);
-        if (val != null && val.isNotEmpty) {
-          return val;
-        }
-      } catch (_) {
-        // Fallback aman bila platform tidak menyediakan plugin secure storage
-      }
-    }
-    final fallback = _localBox.read<dynamic>('fallback_$key');
-    return fallback?.toString();
-  }
-
-  Future<void> _writeSecureAndLocal(String key, String value) async {
-    unawaited(_localBox.write('fallback_$key', value));
-    if (usePlatformSecureStorage) {
-      try {
-        await _secureStorage.write(key: key, value: value);
-      } catch (_) {
-        // Fallback tersimpan di GetStorage
-      }
-    }
-  }
-
-  Future<void> _deleteSecureAndLocal(String key) async {
-    unawaited(_localBox.remove('fallback_$key'));
-    if (usePlatformSecureStorage) {
-      try {
-        await _secureStorage.delete(key: key);
-      } catch (_) {
-        // Abaikan bila plugin tidak tersedia
-      }
-    }
-  }
-
-  Future<bool> checkLoginStatus() async {
-    _ensureDefaultAccounts();
-    final savedToken = await _readSecureOrLocal(_tokenKey);
-    final savedEmail = await _readSecureOrLocal(_emailKey);
-    final savedRole = await _readSecureOrLocal(_roleKey);
-    final savedName = await _readSecureOrLocal(_nameKey);
-
-    if (savedToken != null && savedToken.isNotEmpty) {
-      token.value = savedToken;
-      isLoggedIn.value = true;
-      userEmail.value = savedEmail ?? '';
-      userRole.value = UserRole.fromKey(savedRole);
-      userName.value = (savedName != null && savedName.isNotEmpty)
-          ? savedName
-          : _deriveDisplayName(userEmail.value, userRole.value);
-      return true;
-    } else {
-      token.value = '';
-      isLoggedIn.value = false;
-      userEmail.value = '';
-      userName.value = '';
-      userRole.value = UserRole.karyawan;
-      return false;
-    }
-  }
-
-  Future<String?> getToken() async {
-    return _readSecureOrLocal(_tokenKey);
-  }
-
-  String _deriveDisplayName(String email, UserRole role) {
-    if (email.trim().isEmpty) return role.label;
-    final prefix = email.split('@').first.replaceAll('.', ' ').trim();
-    if (prefix.isEmpty) return role.label;
-    return prefix[0].toUpperCase() + prefix.substring(1);
-  }
-
-  Future<void> login(
-    String email,
-    String password, {
-    UserRole selectedRole = UserRole.admin,
-  }) async {
-    isLoading.value = true;
-    try {
-      _ensureDefaultAccounts();
-      final normalizedEmail = email.trim().toLowerCase();
-      final users = _readRegisteredUsers();
-      final localUser = users[normalizedEmail];
-
-      String authToken = '';
-      UserRole resolvedRole = selectedRole;
-      String resolvedName = _deriveDisplayName(normalizedEmail, selectedRole);
-
-      if (localUser != null) {
-        final storedPassword = localUser['password']?.toString() ?? '';
-        if (storedPassword != password) {
-          throw Exception('Email atau password salah');
-        }
-        resolvedRole = UserRole.fromKey(localUser['role']?.toString());
-        resolvedName = localUser['name']?.toString().trim().isNotEmpty == true
-            ? localUser['name'].toString()
-            : _deriveDisplayName(normalizedEmail, resolvedRole);
-        authToken =
-            'invpro-${resolvedRole.key}-${DateTime.now().millisecondsSinceEpoch}';
-      } else {
-        try {
-          authToken = await _authService.login(normalizedEmail, password);
-        } catch (apiError) {
-          if (normalizedEmail == 'eve.holt@reqres.in' &&
-              password.trim().length >= 6) {
-            authToken =
-                'reqres-fallback-${DateTime.now().millisecondsSinceEpoch}';
-          } else {
-            rethrow;
-          }
-        }
-      }
-
-      await _persistSession(
-        authToken: authToken,
-        email: normalizedEmail,
-        role: resolvedRole,
-        name: resolvedName,
-      );
-
-      if (Get.testMode == false) {
-        Get.offAllNamed('/inventory');
-        _showSafeSnackbar(
-          title: 'Login Berhasil (${resolvedRole.shortLabel})',
-          message: 'Selamat datang, $resolvedName',
-          backgroundColor: Colors.green.shade700,
-        );
-      }
-    } catch (e) {
-      _showSafeSnackbar(
-        title: 'Login Gagal',
-        message: e.toString().replaceFirst('Exception: ', ''),
-        backgroundColor: Colors.red.shade700,
-      );
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<void> register(
-    String email,
-    String password, {
-    UserRole role = UserRole.karyawan,
-    String? name,
-  }) async {
-    isLoading.value = true;
-    try {
-      _ensureDefaultAccounts();
-      final normalizedEmail = email.trim().toLowerCase();
-      final users = _readRegisteredUsers();
-
-      if (users.containsKey(normalizedEmail)) {
-        throw Exception('Email sudah terdaftar, silakan langsung login');
-      }
-
-      String authToken;
-      try {
-        authToken = await _authService.register(normalizedEmail, password);
-      } catch (_) {
-        authToken =
-            'invpro-${role.key}-${DateTime.now().millisecondsSinceEpoch}';
-      }
-
-      final displayName = (name != null && name.trim().isNotEmpty)
-          ? name.trim()
-          : _deriveDisplayName(normalizedEmail, role);
-
-      users[normalizedEmail] = {
-        'email': normalizedEmail,
-        'password': password,
-        'role': role.key,
-        'name': displayName,
-      };
-      _saveRegisteredUsers(users);
-
-      await _persistSession(
-        authToken: authToken,
-        email: normalizedEmail,
-        role: role,
-        name: displayName,
-      );
-
-      if (Get.testMode == false) {
-        Get.offAllNamed('/inventory');
-        _showSafeSnackbar(
-          title: 'Registrasi Berhasil (${role.shortLabel})',
-          message: 'Akun $displayName aktif di Gudang Sembako',
-          backgroundColor: Colors.green.shade700,
-        );
-      }
-    } catch (e) {
-      _showSafeSnackbar(
-        title: 'Registrasi Gagal',
-        message: e.toString().replaceFirst('Exception: ', ''),
-        backgroundColor: Colors.red.shade700,
-      );
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<void> _persistSession({
-    required String authToken,
-    required String email,
-    required UserRole role,
-    required String name,
-  }) async {
-    await _writeSecureAndLocal(_tokenKey, authToken);
-    await _writeSecureAndLocal(_emailKey, email);
-    await _writeSecureAndLocal(_roleKey, role.key);
-    await _writeSecureAndLocal(_nameKey, name);
-
-    token.value = authToken;
+  void _applySession(AuthSession session) {
+    currentUser.value = session.user;
+    token.value = session.token;
     isLoggedIn.value = true;
-    userEmail.value = email;
-    userRole.value = role;
-    userName.value = name;
+    userEmail.value = session.user.email;
+    userName.value = session.user.name;
+    userRole.value = session.user.role;
   }
 
-  Future<void> logout() async {
-    await _deleteSecureAndLocal(_tokenKey);
-    await _deleteSecureAndLocal(_emailKey);
-    await _deleteSecureAndLocal(_roleKey);
-    await _deleteSecureAndLocal(_nameKey);
-
+  void _clearLocalState() {
+    currentUser.value = null;
     token.value = '';
     isLoggedIn.value = false;
     userEmail.value = '';
     userName.value = '';
-    userRole.value = UserRole.karyawan;
+    userRole.value = UserRole.petugas;
+    managedUsers.clear();
+  }
 
-    if (Get.testMode == false) {
-      Get.offAllNamed('/login');
+  Future<bool> checkLoginStatus() async {
+    final session = await _repository.restoreSession();
+    if (session != null) {
+      _applySession(session);
+      return true;
     }
+    _clearLocalState();
+    return false;
+  }
+
+  Future<String?> login(String email, String password) async {
+    isLoading.value = true;
+    try {
+      final session = await _repository.login(
+        email: email,
+        password: password,
+      );
+      _applySession(session);
+
+      if (!Get.testMode) {
+        Get.offAllNamed(AppRoutes.inventory);
+        _showSafeSnackbar(
+          title: 'Login Berhasil (${session.user.role.shortLabel})',
+          message: 'Selamat datang, ${session.user.name}',
+          backgroundColor: AppColors.success,
+        );
+      }
+      return null;
+    } catch (e) {
+      final msg = _cleanError(e);
+      _showSafeSnackbar(
+        title: 'Login Gagal',
+        message: msg,
+        backgroundColor: AppColors.danger,
+      );
+      return msg;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> logout() async {
+    await _repository.logout();
+    _clearLocalState();
+    if (!Get.testMode) {
+      Get.offAllNamed(AppRoutes.login);
+    }
+  }
+
+  Future<String?> loadUsers() async {
+    final actor = currentUser.value;
+    if (actor == null || !actor.isAdmin) {
+      managedUsers.clear();
+      return 'Akses ditolak: Hanya Admin yang dapat melihat daftar pengguna.';
+    }
+
+    isLoadingUsers.value = true;
+    try {
+      final list = await _repository.getAllUsers(actor: actor);
+      managedUsers.assignAll(list);
+      return null;
+    } catch (e) {
+      return _cleanError(e);
+    } finally {
+      isLoadingUsers.value = false;
+    }
+  }
+
+  /// Hanya Admin yang dapat membuat akun karyawan/Petugas Gudang baru.
+  Future<String?> createPetugasAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final actor = currentUser.value;
+    if (actor == null || !actor.isAdmin) {
+      return 'Akses ditolak: Hanya Admin yang dapat membuat akun Petugas Gudang.';
+    }
+
+    try {
+      await _repository.createEmployeeAccount(
+        actor: actor,
+        name: name,
+        email: email,
+        password: password,
+      );
+      await loadUsers();
+      return null;
+    } catch (e) {
+      return _cleanError(e);
+    }
+  }
+
+  Future<String?> updateUserAccount({
+    required String userId,
+    required String name,
+    required String email,
+    String? newPassword,
+  }) async {
+    final actor = currentUser.value;
+    if (actor == null || !actor.isAdmin) {
+      return 'Akses ditolak: Hanya Admin yang dapat mengubah data akun pengguna.';
+    }
+
+    try {
+      final updated = await _repository.updateEmployeeAccount(
+        actor: actor,
+        userId: userId,
+        name: name,
+        email: email,
+        newPassword: newPassword,
+      );
+      if (actor.id == updated.id) {
+        currentUser.value = updated;
+        userName.value = updated.name;
+        userEmail.value = updated.email;
+      }
+      await loadUsers();
+      return null;
+    } catch (e) {
+      return _cleanError(e);
+    }
+  }
+
+  Future<String?> setUserActiveStatus({
+    required String userId,
+    required bool isActive,
+  }) async {
+    final actor = currentUser.value;
+    if (actor == null || !actor.isAdmin) {
+      return 'Akses ditolak: Hanya Admin yang dapat mengubah status akun.';
+    }
+
+    try {
+      await _repository.setUserActiveStatus(
+        actor: actor,
+        userId: userId,
+        isActive: isActive,
+      );
+      await loadUsers();
+      return null;
+    } catch (e) {
+      return _cleanError(e);
+    }
+  }
+
+  Future<String?> updateOwnProfile({
+    required String name,
+    String? currentPassword,
+    String? newPassword,
+  }) async {
+    final actor = currentUser.value;
+    if (actor == null) {
+      return 'Sesi tidak ditemukan. Silakan login kembali.';
+    }
+
+    try {
+      final updated = await _repository.updateOwnProfile(
+        actor: actor,
+        name: name,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      currentUser.value = updated;
+      userName.value = updated.name;
+      return null;
+    } catch (e) {
+      return _cleanError(e);
+    }
+  }
+
+  String _cleanError(Object error) {
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   void _showSafeSnackbar({
@@ -336,6 +251,7 @@ class AuthController extends GetxController {
       backgroundColor: backgroundColor,
       colorText: Colors.white,
       margin: const EdgeInsets.all(12),
+      borderRadius: 10,
       duration: const Duration(seconds: 3),
     );
   }

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import '../app/themes/app_theme.dart';
 import 'web_camera_capture.dart';
 
 class CameraService {
@@ -70,14 +70,10 @@ class CameraService {
   Future<String?> showSourceSelectorAndCapture(BuildContext context) async {
     final ImageSource? selectedSource = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: const Color(0xFF111827),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,54 +83,61 @@ class CameraService {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF475569),
+                      color: AppColors.borderStrong,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Ambil Foto Barang Sembako',
+                  'Ambil Foto Barang',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
+                    color: AppColors.textPrimary,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'Gunakan kamera perangkat untuk memotret fisik barang di gudang atau pilih dari galeri.',
-                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: Color(0xFF1E293B)),
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: AppColors.border),
                   ),
-                  tileColor: const Color(0xFF1E293B),
+                  tileColor: AppColors.background,
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF06B6D4).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.primaryRedSoft,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
                       Icons.camera_alt_rounded,
-                      color: Color(0xFF06B6D4),
+                      color: AppColors.primaryRed,
                     ),
                   ),
                   title: const Text(
                     'Buka Kamera',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
                     ),
                   ),
                   subtitle: const Text(
                     'Potret langsung kemasan / stok barang',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(
                     ImageSource.camera,
@@ -144,31 +147,35 @@ class CameraService {
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: Color(0xFF1E293B)),
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: AppColors.border),
                   ),
-                  tileColor: const Color(0xFF1E293B),
+                  tileColor: AppColors.background,
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF3B82F6).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
                       Icons.photo_library_outlined,
-                      color: Color(0xFF60A5FA),
+                      color: AppColors.textSecondary,
                     ),
                   ),
                   title: const Text(
                     'Pilih dari Galeri / File',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
                     ),
                   ),
                   subtitle: const Text(
                     'Ambil foto barang yang sudah tersimpan',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(
                     ImageSource.gallery,
