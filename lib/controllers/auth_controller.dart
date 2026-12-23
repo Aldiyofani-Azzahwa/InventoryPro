@@ -73,7 +73,11 @@ class AuthController extends GetxController {
     return false;
   }
 
-  Future<String?> login(String email, String password) async {
+  Future<String?> login(
+    String email,
+    String password, {
+    bool autoNavigate = true,
+  }) async {
     isLoading.value = true;
     try {
       final session = await _repository.login(
@@ -82,26 +86,32 @@ class AuthController extends GetxController {
       );
       _applySession(session);
 
-      if (!Get.testMode) {
+      if (!Get.testMode && autoNavigate) {
         Get.offAllNamed(AppRoutes.inventory);
-        _showSafeSnackbar(
-          title: 'Login Berhasil (${session.user.role.shortLabel})',
-          message: 'Selamat datang, ${session.user.name}',
-          backgroundColor: AppColors.success,
-        );
+        showLoginSuccessSnackbar(session.user);
       }
       return null;
     } catch (e) {
       final msg = _cleanError(e);
-      _showSafeSnackbar(
-        title: 'Login Gagal',
-        message: msg,
-        backgroundColor: AppColors.danger,
-      );
+      if (autoNavigate) {
+        _showSafeSnackbar(
+          title: 'Login Gagal',
+          message: msg,
+          backgroundColor: AppColors.danger,
+        );
+      }
       return msg;
     } finally {
       isLoading.value = false;
     }
+  }
+
+  void showLoginSuccessSnackbar(UserModel user) {
+    _showSafeSnackbar(
+      title: 'Login Berhasil (${user.role.shortLabel})',
+      message: 'Selamat datang, ${user.name}',
+      backgroundColor: AppColors.success,
+    );
   }
 
   Future<void> logout() async {

@@ -94,6 +94,11 @@ class _UserManagementPageState extends State<UserManagementPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: AppColors.softHeaderGradient,
+          ),
+        ),
         title: const Text('Manajemen Pengguna'),
         actions: [
           IconButton(
@@ -280,7 +285,8 @@ class _MiniSummaryTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: AppColors.cardShadow,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -364,7 +370,8 @@ class _UserAccountCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppColors.cardShadow,
         border: Border.all(
           color: user.isActive ? AppColors.border : AppColors.primaryRedBorder,
         ),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -12,6 +13,7 @@ import 'package:inventory_pro/main.dart';
 import 'package:inventory_pro/models/stock_transaction_model.dart';
 import 'package:inventory_pro/models/user_role.dart';
 import 'package:inventory_pro/pages/inventory_page.dart';
+import 'package:inventory_pro/widgets/product_form_dialog.dart';
 
 void main() {
   // 1x1 PNG transparan valid dalam Base64 untuk simulasi hasil tangkapan kamera
@@ -280,6 +282,86 @@ void main() {
       expect(lowStockRes.success, isTrue);
       expect(lowStockRes.triggeredLowStock, isTrue);
       expect(lowStockRes.updatedProduct?.stock, 8);
+    },
+  );
+
+  test(
+    'Kode barang (SKU) terbuat otomatis sesuai kategori dan naik berurutan',
+    () async {
+      Get.testMode = true;
+      final repo = LocalAuthRepository(usePlatformSecureStorage: false);
+      final auth = Get.put(AuthController(repository: repo));
+      final inventory = Get.put(InventoryController());
+
+      await auth.login('admin@koperasi.id', 'admin123');
+
+      // Seed awal sudah memiliki BRS-001, MYK-001, GLA-001, TPG-001, TLR-001, MIE-001
+      expect(inventory.generateNextSku('Beras'), 'BRS-002');
+      expect(inventory.generateNextSku('Minyak Goreng'), 'MYK-002');
+      expect(inventory.generateNextSku('Bumbu & Lainnya'), 'BMB-001');
+
+      // Tambah barang tanpa mengisi SKU -> otomatis menjadi BMB-001
+      final err1 = inventory.addProduct(
+        name: 'Garam Halus Beryodium',
+        category: 'Bumbu & Lainnya',
+        unit: 'Pak',
+        initialStock: 25,
+        minStock: 10,
+      );
+      expect(err1, isNull);
+      expect(inventory.products.first.sku, 'BMB-001');
+
+      // Berikutnya untuk kategori yang sama -> BMB-002
+      expect(inventory.generateNextSku('Bumbu & Lainnya'), 'BMB-002');
+      final err2 = inventory.addProduct(
+        name: 'Kecap Manis Botol',
+        category: 'Bumbu & Lainnya',
+        unit: 'Dus',
+        initialStock: 10,
+        minStock: 4,
+      );
+      expect(err2, isNull);
+      expect(inventory.products.first.sku, 'BMB-002');
+    },
+  );
+
+  testWidgets(
+    'Dialog Tambah Barang otomatis mengisi dan mengubah kode barang saat kategori diganti',
+    (WidgetTester tester) async {
+      Get.testMode = true;
+      final repo = LocalAuthRepository(usePlatformSecureStorage: false);
+      final auth = Get.put(AuthController(repository: repo));
+      Get.put(InventoryController());
+      await auth.login('admin@koperasi.id', 'admin123');
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => showProductFormDialog(context),
+                child: const Text('Buka Form'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Form'));
+      await tester.pumpAndSettle();
+
+      // Kategori default Beras -> SKU otomatis BRS-002
+      expect(find.text('BRS-002'), findsOneWidget);
+      expect(find.text('OTOMATIS'), findsOneWidget);
+
+      // Ganti kategori ke Gula -> SKU otomatis berubah ke GLA-002
+      await tester.tap(find.byType(DropdownButton<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gula').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('GLA-002'), findsOneWidget);
     },
   );
 }

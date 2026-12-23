@@ -12,6 +12,25 @@ class ProductModel {
     'Bumbu & Lainnya',
   ];
 
+  static const Map<String, String> categorySkuPrefixes = {
+    'Beras': 'BRS',
+    'Minyak Goreng': 'MYK',
+    'Gula': 'GLA',
+    'Tepung': 'TPG',
+    'Telur': 'TLR',
+    'Mie & Instan': 'MIE',
+    'Bumbu & Lainnya': 'BMB',
+  };
+
+  static String skuPrefixForCategory(String category) {
+    final mapped = categorySkuPrefixes[category];
+    if (mapped != null) return mapped;
+    final clean = category.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (clean.length >= 3) return clean.substring(0, 3);
+    if (clean.isNotEmpty) return clean.padRight(3, 'X');
+    return 'SMB';
+  }
+
   static const List<String> units = [
     'Karung',
     'Dus',

@@ -15,25 +15,35 @@ class AppPages {
     GetPage(
       name: AppRoutes.splash,
       page: () => const SplashPage(),
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 300),
     ),
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginPage(),
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 420),
     ),
     GetPage(
       name: AppRoutes.inventory,
       page: () => const InventoryPage(),
       middlewares: [AuthMiddleware()],
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 420),
     ),
     GetPage(
       name: AppRoutes.users,
       page: () => const UserManagementPage(),
       middlewares: [AuthMiddleware(), AdminMiddleware()],
+      transition: Transition.rightToLeftWithFade,
+      transitionDuration: const Duration(milliseconds: 280),
     ),
     GetPage(
       name: AppRoutes.profile,
       page: () => const ProfilePage(),
       middlewares: [AuthMiddleware()],
+      transition: Transition.rightToLeftWithFade,
+      transitionDuration: const Duration(milliseconds: 280),
     ),
   ];
 }

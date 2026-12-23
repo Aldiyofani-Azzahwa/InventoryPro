@@ -149,7 +149,7 @@ class InventoryController extends GetxController {
     final initialProducts = [
       ProductModel(
         id: 'prd-001',
-        sku: 'SMB-001',
+        sku: 'BRS-001',
         name: 'Beras Ramos Premium 25kg',
         category: 'Beras',
         unit: 'Karung',
@@ -159,7 +159,7 @@ class InventoryController extends GetxController {
       ),
       ProductModel(
         id: 'prd-002',
-        sku: 'SMB-002',
+        sku: 'MYK-001',
         name: 'Minyak Goreng Sawit 2L (Isi 6)',
         category: 'Minyak Goreng',
         unit: 'Dus',
@@ -169,7 +169,7 @@ class InventoryController extends GetxController {
       ),
       ProductModel(
         id: 'prd-003',
-        sku: 'SMB-003',
+        sku: 'GLA-001',
         name: 'Gula Pasir Kristal Putih 50kg',
         category: 'Gula',
         unit: 'Karung',
@@ -179,7 +179,7 @@ class InventoryController extends GetxController {
       ),
       ProductModel(
         id: 'prd-004',
-        sku: 'SMB-004',
+        sku: 'TPG-001',
         name: 'Tepung Terigu Serbaguna 1kg (Isi 12)',
         category: 'Tepung',
         unit: 'Dus',
@@ -189,7 +189,7 @@ class InventoryController extends GetxController {
       ),
       ProductModel(
         id: 'prd-005',
-        sku: 'SMB-005',
+        sku: 'TLR-001',
         name: 'Telur Ayam Negeri Segar',
         category: 'Telur',
         unit: 'Peti',
@@ -199,7 +199,7 @@ class InventoryController extends GetxController {
       ),
       ProductModel(
         id: 'prd-006',
-        sku: 'SMB-006',
+        sku: 'MIE-001',
         name: 'Mie Instan Goreng (Isi 40)',
         category: 'Mie & Instan',
         unit: 'Dus',
@@ -213,7 +213,7 @@ class InventoryController extends GetxController {
       StockTransactionModel(
         id: 'trx-seed-1',
         productId: 'prd-001',
-        productSku: 'SMB-001',
+        productSku: 'BRS-001',
         productName: 'Beras Ramos Premium 25kg',
         unit: 'Karung',
         type: TransactionType.stockIn,
@@ -230,7 +230,7 @@ class InventoryController extends GetxController {
       StockTransactionModel(
         id: 'trx-seed-2',
         productId: 'prd-002',
-        productSku: 'SMB-002',
+        productSku: 'MYK-001',
         productName: 'Minyak Goreng Sawit 2L (Isi 6)',
         unit: 'Dus',
         type: TransactionType.stockOut,
@@ -251,9 +251,43 @@ class InventoryController extends GetxController {
     _persistTransactions();
   }
 
+  /// Membuat kode barang (SKU) otomatis berdasarkan kategori,
+  /// contoh: Beras -> BRS-001, Minyak Goreng -> MYK-001, Gula -> GLA-001.
+  String generateNextSku(String category, {String? excludeProductId}) {
+    final prefix = ProductModel.skuPrefixForCategory(category);
+    final pattern = RegExp('^${RegExp.escape(prefix)}[-_]?(\\d+)\$');
+    var maxNumber = 0;
+
+    for (final product in products) {
+      if (excludeProductId != null && product.id == excludeProductId) {
+        continue;
+      }
+      final match = pattern.firstMatch(product.sku.trim().toUpperCase());
+      if (match != null) {
+        final numVal = int.tryParse(match.group(1) ?? '');
+        if (numVal != null && numVal > maxNumber) {
+          maxNumber = numVal;
+        }
+      }
+    }
+
+    var nextNumber = maxNumber + 1;
+    while (true) {
+      final candidate = '$prefix-${nextNumber.toString().padLeft(3, '0')}';
+      final exists = products.any(
+        (p) =>
+            (excludeProductId == null || p.id != excludeProductId) &&
+            p.sku.trim().toUpperCase() == candidate,
+      );
+      if (!exists) return candidate;
+      nextNumber++;
+    }
+  }
+
   /// Hanya Admin yang dapat menambah master data barang sembako.
+  /// Jika [sku] dikosongkan, kode barang dibuat otomatis berdasarkan [category].
   String? addProduct({
-    required String sku,
+    String sku = '',
     required String name,
     required String category,
     required String unit,
@@ -265,7 +299,9 @@ class InventoryController extends GetxController {
       return 'Akses ditolak: Hanya Admin yang dapat menambah master barang.';
     }
 
-    final cleanSku = sku.trim().toUpperCase();
+    final cleanSku = sku.trim().isEmpty
+        ? generateNextSku(category)
+        : sku.trim().toUpperCase();
     final cleanName = name.trim();
 
     if (cleanSku.isEmpty || cleanName.isEmpty) {
@@ -342,7 +378,9 @@ class InventoryController extends GetxController {
     final idx = products.indexWhere((p) => p.id == productId);
     if (idx == -1) return 'Data barang tidak ditemukan.';
 
-    final cleanSku = sku.trim().toUpperCase();
+    final cleanSku = sku.trim().isEmpty
+        ? generateNextSku(category, excludeProductId: productId)
+        : sku.trim().toUpperCase();
     final cleanName = name.trim();
     if (cleanSku.isEmpty || cleanName.isEmpty) {
       return 'Kode SKU dan nama barang wajib diisi.';

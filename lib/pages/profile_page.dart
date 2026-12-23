@@ -78,7 +78,14 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Profil Pengguna')),
+      appBar: AppBar(
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: AppColors.softHeaderGradient,
+          ),
+        ),
+        title: const Text('Profil Pengguna'),
+      ),
       body: Obx(() {
         final user = _authController.currentUser.value;
         if (user == null) {
@@ -97,7 +104,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: AppColors.cardShadow,
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Row(
@@ -162,7 +170,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: AppColors.cardShadow,
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Form(
